@@ -1,0 +1,12 @@
+.DS_Store
+.chroma/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+athlete_recovery.db
+biometric_checkin.db
+biometric_enrollment_images/
+
+/tmp/

@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Problem Player</title>
+    <link rel="stylesheet" href="./vendor/css/katex.css" />
+    <script src="./vendor/js/katex.min.js"></script>
+    <style>
+      :root {
+        color-scheme: light;
+        --lap-bg: #ffffff;
+        --lap-panel: #fbfcfe;
+        --lap-border: #d6dfeb;
+        --lap-border-strong: #c4d0df;
+        --lap-text: #122033;
+        --lap-muted: #66758a;
+        --lap-blue: #1865f2;
+        --lap-blue-soft: #eaf2ff;
+        --lap-blue-border: #b7cdfd;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        font-family:
+          "Segoe UI",
+          "Avenir Next",
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
+        color: var(--lap-text);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      #root {
+        padding: 0;
+      }
+
+      .lap-card {
+        border: 1px solid var(--lap-border);
+        border-radius: 22px;
+        background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+        padding: 1.15rem;
+      }
+
+      .lap-title {
+        margin: 0 0 0.85rem 0;
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: #0f1f34;
+      }
+
+      .lap-prompt-shell {
+        margin-bottom: 1rem;
+        padding: 0.95rem 1rem;
+        border: 1px solid #dde6f1;
+        border-radius: 18px;
+        background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+      }
+
+      .lap-prompt-body {
+        font-size: 1rem;
+        line-height: 1.6;
+        color: #102033;
+      }
+
+      .lap-prompt-body .lap-rich-display,
+      .lap-choice-text .lap-rich-display,
+      .lap-hint-step .lap-rich-display {
+        margin: 0.7rem 0;
+      }
+
+      .lap-prompt-body .katex-display,
+      .lap-choice-text .katex-display,
+      .lap-hint-step .katex-display {
+        margin: 0.5rem 0;
+      }
+
+      .lap-answer-guidance {
+        margin: 0.8rem 0 0.2rem 0;
+        font-size: 0.92rem;
+        line-height: 1.45;
+        color: var(--lap-muted);
+      }
+
+      .lap-hint-panel {
+        margin: 0 0 1rem 0;
+        padding: 0.95rem 1rem;
+        border-radius: 18px;
+        border: 1px solid #cfdcf5;
+        background: linear-gradient(180deg, #f8fbff 0%, #eef4ff 100%);
+      }
+
+      .lap-hint-panel-title {
+        margin: 0 0 0.55rem 0;
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: #17376d;
+      }
+
+      .lap-hint-steps {
+        margin: 0;
+        padding-left: 1.15rem;
+        display: grid;
+        gap: 0.55rem;
+      }
+
+      .lap-hint-step {
+        font-size: 0.98rem;
+        line-height: 1.55;
+        color: #1d3557;
+      }
+
+      .lap-hint {
+        margin-top: 0.75rem;
+        font-size: 0.92rem;
+        line-height: 1.45;
+        color: var(--lap-muted);
+      }
+
+      .lap-actions {
+        display: flex;
+        gap: 0.8rem;
+        margin-top: 1rem;
+      }
+
+      .lap-button {
+        appearance: none;
+        border: 1px solid var(--lap-border-strong);
+        background: #ffffff;
+        color: #0f1f34;
+        min-height: 48px;
+        padding: 0.8rem 1rem;
+        border-radius: 14px;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition:
+          transform 0.08s ease,
+          border-color 0.12s ease,
+          box-shadow 0.12s ease,
+          background 0.12s ease;
+      }
+
+      .lap-button:hover {
+        border-color: #9db4d2;
+        transform: translateY(-1px);
+      }
+
+      .lap-button:active {
+        transform: translateY(0);
+      }
+
+      .lap-button-primary {
+        background: linear-gradient(180deg, #1f73ff 0%, #1865f2 100%);
+        color: #ffffff;
+        border-color: #1865f2;
+        box-shadow: 0 10px 22px rgba(24, 101, 242, 0.18);
+      }
+
+      .lap-text-input {
+        width: 100%;
+        min-height: 58px;
+        border-radius: 16px;
+        border: 2px solid #d6dfeb;
+        padding: 0.9rem 1rem;
+        font-size: 1.2rem;
+        line-height: 1.2;
+        color: var(--lap-text);
+        background: #ffffff;
+        outline: none;
+        transition:
+          border-color 0.15s ease,
+          box-shadow 0.15s ease;
+      }
+
+      .lap-text-input:focus,
+      .lap-entry-input:focus {
+        border-color: var(--lap-blue);
+        box-shadow: 0 0 0 4px rgba(24, 101, 242, 0.14);
+      }
+
+      .lap-variable-stack {
+        display: grid;
+        gap: 0.9rem;
+      }
+
+      .lap-variable-row {
+        display: grid;
+        grid-template-columns: auto minmax(140px, 220px);
+        align-items: center;
+        gap: 0.85rem;
+      }
+
+      .lap-math-label {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 2rem;
+        font-style: italic;
+        line-height: 1;
+        color: #0f1f34;
+        white-space: nowrap;
+      }
+
+      .lap-entry-input {
+        width: 100%;
+        min-height: 56px;
+        border-radius: 14px;
+        border: 2px solid #d6dfeb;
+        padding: 0.6rem 0.85rem;
+        text-align: center;
+        font-size: 1.18rem;
+        color: var(--lap-text);
+        background: #ffffff;
+        outline: none;
+      }
+
+      .lap-choice-list {
+        display: grid;
+        gap: 0.9rem;
+      }
+
+      .lap-choice {
+        width: 100%;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: start;
+        gap: 1rem;
+        padding: 1rem 1.1rem;
+        background: #ffffff;
+        border: 2px solid #dce5f0;
+        border-radius: 18px;
+        cursor: pointer;
+        text-align: left;
+        transition:
+          border-color 0.12s ease,
+          box-shadow 0.12s ease,
+          transform 0.08s ease,
+          background 0.12s ease;
+      }
+
+      .lap-choice:hover {
+        transform: translateY(-1px);
+        border-color: #a9bdd8;
+      }
+
+      .lap-choice-selected {
+        border-color: var(--lap-blue);
+        background: var(--lap-blue-soft);
+        box-shadow: inset 0 0 0 1px rgba(24, 101, 242, 0.08);
+      }
+
+      .lap-choice-badge {
+        width: 42px;
+        height: 42px;
+        border-radius: 999px;
+        border: 2px solid #9ca9b9;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+        font-weight: 800;
+        color: #5f6f83;
+        background: #ffffff;
+      }
+
+      .lap-choice-selected .lap-choice-badge {
+        border-color: var(--lap-blue);
+        background: var(--lap-blue);
+        color: #ffffff;
+      }
+
+      .lap-choice-text {
+        font-size: 1.05rem;
+        line-height: 1.45;
+        color: #102033;
+      }
+
+      .lap-choice-text .lap-rich-text {
+        display: block;
+      }
+
+      .lap-rich-text {
+        word-break: normal;
+        overflow-wrap: anywhere;
+      }
+
+      .lap-rich-paragraph {
+        display: block;
+      }
+
+      .lap-rich-paragraph + .lap-rich-paragraph {
+        margin-top: 0.6rem;
+      }
+
+      .lap-rich-inline .katex {
+        font-size: 1.03em;
+      }
+
+      .lap-grid-shell {
+        display: inline-flex;
+        align-items: stretch;
+        gap: 0.8rem;
+        padding: 0.25rem 0.1rem;
+        max-width: 100%;
+        overflow-x: auto;
+      }
+
+      .lap-bracket {
+        position: relative;
+        width: 18px;
+        flex: 0 0 18px;
+      }
+
+      .lap-bracket::before,
+      .lap-bracket::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        width: 100%;
+        border-color: #596b82;
+      }
+
+      .lap-bracket-left {
+        border-left: 3px solid #596b82;
+      }
+
+      .lap-bracket-left::before {
+        top: 0;
+        border-top: 3px solid #596b82;
+      }
+
+      .lap-bracket-left::after {
+        bottom: 0;
+        border-bottom: 3px solid #596b82;
+      }
+
+      .lap-bracket-right {
+        border-right: 3px solid #596b82;
+      }
+
+      .lap-bracket-right::before {
+        top: 0;
+        border-top: 3px solid #596b82;
+      }
+
+      .lap-bracket-right::after {
+        bottom: 0;
+        border-bottom: 3px solid #596b82;
+      }
+
+      .lap-grid {
+        display: grid;
+        gap: 0.55rem;
+        align-items: center;
+      }
+
+      .lap-grid-vector {
+        grid-template-columns: minmax(110px, 180px);
+      }
+
+      .lap-grid-matrix {
+        grid-auto-columns: minmax(90px, 140px);
+      }
+
+      .lap-cell {
+        min-width: 88px;
+      }
+
+      @media (max-width: 640px) {
+        .lap-card {
+          padding: 1rem;
+          border-radius: 18px;
+        }
+
+        .lap-actions {
+          flex-direction: column;
+        }
+
+        .lap-variable-row {
+          grid-template-columns: 1fr;
+          gap: 0.55rem;
+        }
+
+        .lap-math-label {
+          font-size: 1.7rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      const COMPONENT_READY = "streamlit:componentReady";
+      const SET_COMPONENT_VALUE = "streamlit:setComponentValue";
+      const SET_FRAME_HEIGHT = "streamlit:setFrameHeight";
+      const RENDER = "streamlit:render";
+      const root = document.getElementById("root");
+
+      let currentSpec = null;
+      let currentValue = null;
+      let currentProblemId = null;
+
+      function sendStreamlitMessage(type, payload = {}) {
+        window.parent.postMessage({ isStreamlitMessage: true, type, ...payload }, "*");
+      }
+
+      function setFrameHeight() {
+        const height = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight, 120);
+        sendStreamlitMessage(SET_FRAME_HEIGHT, { height });
+      }
+
+      function setComponentValue(value) {
+        sendStreamlitMessage(SET_COMPONENT_VALUE, { value, dataType: "json" });
+      }
+
+      function cloneValue(value) {
+        return JSON.parse(JSON.stringify(value));
+      }
+
+      function blankValueForSpec(spec) {
+        if (spec.kind === "multiple_choice") return "";
+        if (spec.kind === "variables") {
+          const out = {};
+          (spec.variableNames || []).forEach((name) => {
+            out[name] = "";
+          });
+          return out;
+        }
+        if (spec.kind === "vector" || spec.kind === "matrix") {
+          const rows = Number(spec.rows || 1);
+          const cols = Number(spec.cols || 1);
+          return Array.from({ length: rows }, () => Array.from({ length: cols }, () => ""));
+        }
+        return "";
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/\"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function decodeTransportMathText(value) {
+        let text = String(value ?? "").replace(/\r\n?/g, "\n");
+        text = text.replace(/\\\\n/g, "\n").replace(/\\n/g, "\n");
+        text = text.replace(/\\{4,}/g, (match) => "\\".repeat(Math.max(2, Math.floor(match.length / 2))));
+        text = text.replace(/\\{2,}(?=[A-Za-z[\](){}])/g, "\\");
+        return text;
+      }
+
+      function normalizeInitialValue(spec) {
+        const incoming = spec.initialValue;
+        if (incoming === null || incoming === undefined || incoming === "") {
+          return blankValueForSpec(spec);
+        }
+        if (spec.kind === "variables") {
+          const out = blankValueForSpec(spec);
+          Object.entries(incoming || {}).forEach(([key, value]) => {
+            out[key] = String(value ?? "");
+          });
+          return out;
+        }
+        if (spec.kind === "vector" || spec.kind === "matrix") {
+          const blank = blankValueForSpec(spec);
+          if (!Array.isArray(incoming)) return blank;
+          for (let row = 0; row < blank.length; row += 1) {
+            for (let col = 0; col < blank[row].length; col += 1) {
+              const nextValue = incoming[row] && incoming[row][col] !== undefined ? incoming[row][col] : "";
+              blank[row][col] = String(nextValue ?? "");
+            }
+          }
+          return blank;
+        }
+        return String(incoming ?? "");
+      }
+
+      function serializeCurrentValue(spec, value) {
+        if (spec.kind === "multiple_choice") {
+          return String(value ?? "").trim();
+        }
+        if (spec.kind === "variables") {
+          return (spec.variableNames || [])
+            .map((name) => `${name}=${String((value || {})[name] ?? "").trim()}`)
+            .join(", ");
+        }
+        if (spec.kind === "vector") {
+          const entries = (value || []).map((row) => String((row && row[0]) ?? "").trim());
+          return `[${entries.join(",")}]`;
+        }
+        if (spec.kind === "matrix") {
+          const rows = (value || []).map((row) => row.map((cell) => String(cell ?? "").trim()).join(","));
+          return `[${rows.join(";")}]`;
+        }
+        return String(value ?? "").trim();
+      }
+
+      function renderMathExpression(expression, displayMode = false) {
+        const source = decodeTransportMathText(expression).trim();
+        if (!source) return "";
+        if (!window.katex || typeof window.katex.renderToString !== "function") {
+          return `<code>${escapeHtml(displayMode ? `$$${source}$$` : `$${source}$`)}</code>`;
+        }
+        try {
+          return window.katex.renderToString(source, {
+            displayMode,
+            throwOnError: false,
+            strict: "ignore",
+          });
+        } catch (_error) {
+          return `<code>${escapeHtml(displayMode ? `$$${source}$$` : `$${source}$`)}</code>`;
+        }
+      }
+
+      function parseMixedMathSegments(text) {
+        const source = decodeTransportMathText(text);
+        const segments = [];
+        let buffer = "";
+        let index = 0;
+
+        function flushText() {
+          if (!buffer) return;
+          segments.push({ type: "text", value: buffer });
+          buffer = "";
+        }
+
+        while (index < source.length) {
+          const current = source[index];
+          const next = source[index + 1];
+
+          if (current === "\\" && (next === "$" || next === "\\")) {
+            buffer += next;
+            index += 2;
+            continue;
+          }
+
+          if (current === "$" && next === "$") {
+            const closeIndex = source.indexOf("$$", index + 2);
+            if (closeIndex === -1) {
+              buffer += "$$";
+              index += 2;
+              continue;
+            }
+            flushText();
+            segments.push({
+              type: "display_math",
+              value: source.slice(index + 2, closeIndex),
+            });
+            index = closeIndex + 2;
+            continue;
+          }
+
+          if (current === "$") {
+            let closeIndex = index + 1;
+            while (closeIndex < source.length) {
+              if (source[closeIndex] === "$" && source[closeIndex - 1] !== "\\") {
+                break;
+              }
+              closeIndex += 1;
+            }
+            if (closeIndex >= source.length) {
+              buffer += "$";
+              index += 1;
+              continue;
+            }
+            flushText();
+            segments.push({
+              type: "inline_math",
+              value: source.slice(index + 1, closeIndex),
+            });
+            index = closeIndex + 1;
+            continue;
+          }
+
+          buffer += current;
+          index += 1;
+        }
+
+        flushText();
+        return segments;
+      }
+
+      function renderTextParagraphs(text) {
+        const paragraphs = String(text ?? "")
+          .split(/\n{2,}/)
+          .map((paragraph) => paragraph.trim())
+          .filter(Boolean);
+
+        if (!paragraphs.length) {
+          return "";
+        }
+
+        return paragraphs
+          .map((paragraph) => `<span class="lap-rich-paragraph">${escapeHtml(paragraph).replace(/\n/g, "<br />")}</span>`)
+          .join("");
+      }
+
+      function renderRichText(text) {
+        const segments = parseMixedMathSegments(text);
+        if (!segments.length) return "";
+
+        const rendered = segments
+          .map((part) => {
+            if (part.type === "text") {
+              return renderTextParagraphs(part.value);
+            }
+            if (part.type === "display_math") {
+              return `<div class="lap-rich-display">${renderMathExpression(part.value, true)}</div>`;
+            }
+            return `<span class="lap-rich-inline">${renderMathExpression(part.value, false)}</span>`;
+          })
+          .join("");
+
+        return `<div class="lap-rich-text">${rendered}</div>`;
+      }
+
+      function updateValue(nextValue) {
+        currentValue = nextValue;
+      }
+
+      function submitCurrentValue() {
+        if (!currentSpec) return;
+        setComponentValue({
+          submitted: true,
+          nonce: Date.now(),
+          problemId: currentSpec.problemId,
+          rawAnswer: serializeCurrentValue(currentSpec, currentValue),
+        });
+      }
+
+      function renderChoiceList(spec) {
+        const options = spec.options || [];
+        const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        return `
+          <div class="lap-choice-list">
+            ${options
+              .map((option, index) => {
+                const choiceValue = String(option.value || "");
+                const selected = String(currentValue || "") === choiceValue;
+                return `
+                  <button type="button" class="lap-choice ${selected ? "lap-choice-selected" : ""}" data-choice-index="${index}">
+                    <span class="lap-choice-badge">${letters[index] || index + 1}</span>
+                    <span class="lap-choice-text">${renderRichText(
+                      option.label || option.value || "",
+                    )}</span>
+                  </button>
+                `;
+              })
+              .join("")}
+          </div>
+        `;
+      }
+
+      function renderPrompt(spec) {
+        const prompt = spec.prompt || "";
+        const starterPrompt = (spec.starterPrompt || "").trim();
+        const promptBody = renderRichText(prompt);
+        const starterBody =
+          starterPrompt && starterPrompt.toLowerCase() !== "enter your answer below."
+            ? `<div class="lap-answer-guidance">${renderRichText(starterPrompt)}</div>`
+            : "";
+        return `
+          <div class="lap-prompt-shell">
+            <div class="lap-prompt-body">${promptBody}</div>
+            ${starterBody}
+          </div>
+        `;
+      }
+
+      function renderHintPanel(spec) {
+        const steps = Array.isArray(spec.revealedHintSteps) ? spec.revealedHintSteps : [];
+        if (!steps.length) {
+          return "";
+        }
+        return `
+          <div class="lap-hint-panel">
+            <div class="lap-hint-panel-title">Hint</div>
+            <ol class="lap-hint-steps">
+              ${steps
+                .map(
+                  (step) => `
+                    <li class="lap-hint-step">${renderRichText(step)}</li>
+                  `,
+                )
+                .join("")}
+            </ol>
+          </div>
+        `;
+      }
+
+      function renderAnswerGuidance(spec) {
+        const answerGuidance = String(spec.answerGuidance || "").trim();
+        if (!answerGuidance) {
+          return "";
+        }
+        return `<div class="lap-hint">${renderRichText(answerGuidance)}</div>`;
+      }
+
+      function renderBody(spec) {
+        if (spec.kind === "multiple_choice") {
+          return renderChoiceList(spec);
+        }
+        if (spec.kind === "variables") {
+          return renderVariableInputs(spec);
+        }
+        if (spec.kind === "vector" || spec.kind === "matrix") {
+          return renderGridInputs(spec);
+        }
+        return `
+          <input
+            class="lap-text-input"
+            value="${escapeHtml(currentValue || "")}"
+            placeholder="${escapeHtml(spec.placeholder || "Enter your answer here")}"
+            data-kind="text"
+            autocomplete="off"
+          />
+        `;
+      }
+
+      function wireEvents(spec) {
+        root.querySelectorAll("[data-choice-index]").forEach((element) => {
+          element.addEventListener("click", () => {
+            const index = Number(element.getAttribute("data-choice-index"));
+            const nextChoice = (spec.options || [])[index];
+            updateValue(String((nextChoice && nextChoice.value) || ""));
+            render(spec, false);
+          });
+        });
+
+        root.querySelectorAll("[data-variable]").forEach((element) => {
+          element.addEventListener("input", (event) => {
+            const name = event.currentTarget.getAttribute("data-variable");
+            const next = cloneValue(currentValue || {});
+            next[name] = event.currentTarget.value;
+            updateValue(next);
+          });
+          element.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              submitCurrentValue();
+            }
+          });
+        });
+
+        root.querySelectorAll("[data-row][data-col]").forEach((element) => {
+          element.addEventListener("input", (event) => {
+            const row = Number(event.currentTarget.getAttribute("data-row"));
+            const col = Number(event.currentTarget.getAttribute("data-col"));
+            const next = cloneValue(currentValue || blankValueForSpec(spec));
+            next[row][col] = event.currentTarget.value;
+            updateValue(next);
+          });
+          element.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              submitCurrentValue();
+            }
+          });
+        });
+
+        const textInput = root.querySelector('[data-kind="text"]');
+        if (textInput) {
+          textInput.addEventListener("input", (event) => {
+            updateValue(event.currentTarget.value);
+          });
+          textInput.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              submitCurrentValue();
+            }
+          });
+        }
+
+        const clearButton = root.querySelector("[data-action='clear']");
+        if (clearButton) {
+          clearButton.addEventListener("click", () => {
+            updateValue(blankValueForSpec(spec));
+            render(spec, false);
+          });
+        }
+
+        const submitButton = root.querySelector("[data-action='submit']");
+        if (submitButton) {
+          submitButton.addEventListener("click", submitCurrentValue);
+        }
+      }
+
+      function render(spec, resetValue = false) {
+        currentSpec = spec;
+        if (resetValue || spec.problemId !== currentProblemId) {
+          currentValue = normalizeInitialValue(spec);
+          currentProblemId = spec.problemId;
+        }
+
+        root.innerHTML = `
+          <div class="lap-card">
+            ${renderPrompt(spec)}
+            ${renderHintPanel(spec)}
+            ${spec.kind === "multiple_choice" ? `<div class="lap-title">Choose 1 answer:</div>` : ""}
+            ${renderBody(spec)}
+            ${renderAnswerGuidance(spec)}
+            <div class="lap-actions">
+              <button type="button" class="lap-button" data-action="clear">Clear</button>
+              <button type="button" class="lap-button lap-button-primary" data-action="submit">Check answer</button>
+            </div>
+          </div>
+        `;
+
+        wireEvents(spec);
+        window.requestAnimationFrame(() => {
+          setFrameHeight();
+          window.setTimeout(setFrameHeight, 60);
+        });
+      }
+      function renderVariableInputs(spec) {
+        const names = spec.variableNames || [];
+        return `
+          <div class="lap-variable-stack">
+            ${names
+              .map(
+                (name) => `
+                  <label class="lap-variable-row">
+                    <span class="lap-math-label">${escapeHtml(name)} =</span>
+                    <input
+                      class="lap-entry-input"
+                      data-variable="${escapeHtml(name)}"
+                      value="${escapeHtml((currentValue || {})[name] || "")}"
+                      autocomplete="off"
+                    />
+                  </label>
+                `,
+              )
+              .join("")}
+          </div>
+        `;
+      }
+
+      function renderGridInputs(spec) {
+        const rows = Number(spec.rows || 1);
+        const cols = Number(spec.cols || 1);
+        const vectorClass = spec.kind === "vector" ? "lap-grid-vector" : "lap-grid-matrix";
+        const style = spec.kind === "matrix" ? `style="grid-template-columns: repeat(${cols}, minmax(90px, 140px));"` : "";
+        const cells = [];
+        for (let row = 0; row < rows; row += 1) {
+          for (let col = 0; col < cols; col += 1) {
+            cells.push(`
+              <input
+                class="lap-entry-input lap-cell"
+                data-row="${row}"
+                data-col="${col}"
+                value="${escapeHtml(((currentValue || [])[row] || [])[col] || "")}"
+                autocomplete="off"
+              />
+            `);
+          }
+        }
+        return `
+          <div class="lap-grid-shell">
+            <div class="lap-bracket lap-bracket-left"></div>
+            <div class="lap-grid ${vectorClass}" ${style}>${cells.join("")}</div>
+            <div class="lap-bracket lap-bracket-right"></div>
+          </div>
+        `;
+      }
+
+
+      window.addEventListener("message", (event) => {
+        if (!event.data || event.data.type !== RENDER) {
+          return;
+        }
+        const spec = (event.data.args && event.data.args.spec) || {};
+        render(spec, Boolean(spec.resetDraft));
+      });
+
+      window.addEventListener("resize", () => window.requestAnimationFrame(setFrameHeight));
+
+      sendStreamlitMessage(COMPONENT_READY, { apiVersion: 1 });
+      setFrameHeight();
+    </script>
+  </body>
+</html>

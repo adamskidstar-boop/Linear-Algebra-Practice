@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Browser Storage Bridge</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: transparent;
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      const COMPONENT_READY = "streamlit:componentReady";
+      const SET_COMPONENT_VALUE = "streamlit:setComponentValue";
+      const SET_FRAME_HEIGHT = "streamlit:setFrameHeight";
+      const RENDER = "streamlit:render";
+
+      function sendStreamlitMessage(type, payload = {}) {
+        window.parent.postMessage({ isStreamlitMessage: true, type, ...payload }, "*");
+      }
+
+      function setFrameHeight(height = 0) {
+        sendStreamlitMessage(SET_FRAME_HEIGHT, { height });
+      }
+
+      function setComponentValue(value) {
+        sendStreamlitMessage(SET_COMPONENT_VALUE, { value, dataType: "json" });
+      }
+
+      function syncStorage(args) {
+        const storageKey = args.storageKey || "linear-algebra-practice-progress";
+        if (args.clearRequested) {
+          window.localStorage.removeItem(storageKey);
+        } else if (typeof args.saveValue === "string") {
+          window.localStorage.setItem(storageKey, args.saveValue);
+        }
+
+        setComponentValue({
+          ready: true,
+          value: window.localStorage.getItem(storageKey) || "",
+        });
+        setFrameHeight(0);
+      }
+
+      window.addEventListener("message", (event) => {
+        if (!event.data || event.data.type !== RENDER) {
+          return;
+        }
+        syncStorage(event.data.args || {});
+      });
+
+      sendStreamlitMessage(COMPONENT_READY, { apiVersion: 1 });
+      setFrameHeight(0);
+    </script>
+  </body>
+</html>

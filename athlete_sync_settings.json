@@ -1,0 +1,9 @@
+{
+  "apple_health_csv_path": "sync_inbox/apple_health_daily.csv",
+  "strava_json_path": "sync_inbox/strava_activities.json",
+  "strava_access_token": "",
+  "strava_api_enabled": false,
+  "auto_sync_enabled": true,
+  "lookback_days": 14,
+  "sync_hour_local": 6
+}
