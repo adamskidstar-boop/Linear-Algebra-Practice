@@ -15,7 +15,6 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-import chromadb
 import pandas as pd
 import streamlit as st
 from pypdf import PdfReader
@@ -78,6 +77,13 @@ REQUIRED_SYSTEM_PROMPT = (
     "targeted Socratic prompts if the user is stuck."
 )
 
+try:
+    import chromadb  # type: ignore
+    _CHROMADB_IMPORT_ERROR: Exception | None = None
+except Exception as exc:  # pragma: no cover - only exercised in constrained deploy envs
+    chromadb = None  # type: ignore[assignment]
+    _CHROMADB_IMPORT_ERROR = exc
+
 
 @dataclass
 class DocumentChunk:
@@ -89,6 +95,8 @@ class DocumentChunk:
 
 
 def get_chroma_client():
+    if chromadb is None:
+        raise RuntimeError("ChromaDB is unavailable in this environment.") from _CHROMADB_IMPORT_ERROR
     return chromadb.PersistentClient(path=str(VECTOR_DB_DIR))
 
 
